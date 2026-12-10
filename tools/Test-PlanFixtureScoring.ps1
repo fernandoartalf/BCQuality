@@ -254,6 +254,58 @@ try {
     New-PerfectResults -Directory $withRegistration
     Write-Result $withRegistration 'alpha' 1 'completed' @(@{ path = $articleA; 'used-for' = 'a' }, @{ path = $articleB; 'used-for' = 'b' }, @{ path = $articleD; 'used-for' = 'd' })
     Assert-Case 'registration expectation is satisfied when selected' (Invoke-Tool @('-FixtureDirectory', $good, '-RegistrationDirectory', $registrations, '-ResultsDirectory', $withRegistration)) 0 'PASSED'
+
+    # Full development-guidance-report files from an agentic run
+    function New-Report {
+        param([string] $Outcome, [string[]] $Paths, [string] $UsedFor = 'a plan decision')
+        $knowledge = @($Paths | ForEach-Object { @{ path = $_; 'used-for' = $UsedFor; constraints = @('A constraint.'); 'sample-paths' = @() } })
+        return @{
+            skill = @{ id = 'al-development-plan'; version = 1 }
+            outcome = $Outcome
+            summary = @{ request = 'r'; kind = 'feature'; candidates = 5; selected = @($Paths).Count }
+            context = @{ 'bc-version' = '27'; technologies = @('al'); countries = @('w1'); 'application-area' = @('all'); unknown = @() }
+            knowledge = $knowledge
+            'validation-considerations' = @()
+            suppressed = @()
+            unresolved = @()
+        }
+    }
+    function New-PerfectReports {
+        param([string] $Directory)
+        Write-Json -Path (Join-Path $Directory 'report-alpha.json') -Value (New-Report 'completed' @($articleA, $articleB))
+        Write-Json -Path (Join-Path $Directory 'report-beta.json') -Value (New-Report 'no-knowledge' @())
+        Write-Json -Path (Join-Path $Directory 'report-phase-x.json') -Value (New-Report 'completed' @($articleA))
+        Write-Json -Path (Join-Path $Directory 'report-whole-x.json') -Value (New-Report 'completed' @($articleA, $articleB))
+        Write-Json -Path (Join-Path $Directory 'report-repo-y.json') -Value (New-Report 'completed' @($articleA) 'Task 2.3 - handler')
+    }
+
+    $reports = Join-Path $scratch 'reports-good'
+    New-PerfectReports -Directory $reports
+    Assert-Case 'schema-valid reports pass' (Invoke-Tool @('-FixtureDirectory', $good, '-ReportsDirectory', $reports)) 0 'PASSED'
+
+    $reportMissed = Join-Path $scratch 'reports-missed'
+    New-PerfectReports -Directory $reportMissed
+    Write-Json -Path (Join-Path $reportMissed 'report-alpha.json') -Value (New-Report 'completed' @($articleA))
+    Assert-Case 'a report that misses an article fails' (Invoke-Tool @('-FixtureDirectory', $good, '-ReportsDirectory', $reportMissed)) 1 'recall'
+
+    $reportInvalid = Join-Path $scratch 'reports-invalid'
+    New-PerfectReports -Directory $reportInvalid
+    $broken = New-Report 'completed' @($articleA, $articleB)
+    $broken.Remove('summary')
+    Write-Json -Path (Join-Path $reportInvalid 'report-alpha.json') -Value $broken
+    Assert-Case 'a report that violates the schema fails' (Invoke-Tool @('-FixtureDirectory', $good, '-ReportsDirectory', $reportInvalid)) 1 'not a valid development-guidance-report'
+
+    $reportInconsistent = Join-Path $scratch 'reports-inconsistent'
+    New-PerfectReports -Directory $reportInconsistent
+    Write-Json -Path (Join-Path $reportInconsistent 'report-beta.json') -Value (New-Report 'no-knowledge' @($articleA))
+    Assert-Case 'no-knowledge report with knowledge violates the schema' (Invoke-Tool @('-FixtureDirectory', $good, '-ReportsDirectory', $reportInconsistent)) 1 'not a valid development-guidance-report'
+
+    $reportUnknown = Join-Path $scratch 'reports-unknown'
+    New-PerfectReports -Directory $reportUnknown
+    Write-Json -Path (Join-Path $reportUnknown 'report-ghost.json') -Value (New-Report 'completed' @($articleA))
+    Assert-Case 'a report for an unknown fixture fails' (Invoke-Tool @('-FixtureDirectory', $good, '-ReportsDirectory', $reportUnknown)) 1 "no fixture named 'ghost'"
+
+    Assert-Case 'results and reports directories are mutually exclusive' (Invoke-Tool @('-FixtureDirectory', $good, '-ReportsDirectory', $reports, '-ResultsDirectory', $perfect)) 1 'not both'
 } finally {
     Remove-Item -LiteralPath $scratch -Recurse -Force -ErrorAction SilentlyContinue
 }

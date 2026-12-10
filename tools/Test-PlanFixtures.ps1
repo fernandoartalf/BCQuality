@@ -15,6 +15,13 @@
     -ResultsDirectory scores the model results. Result files are named
     result-<case-id>.json (one run) or result-<case-id>.run<k>.json (-Runs N).
     An article counts as selected when at least ceil(N/2) runs select it.
+
+    -ReportsDirectory scores full development-guidance-report files from an
+    agentic run (for example the plugin skill in Copilot CLI) instead. Files are
+    named report-<fixture-id>.json or report-<fixture-id>.run<k>.json; each is
+    validated against schemas/development-guidance-report.schema.json, then
+    scored with the same rules. Use it to check the single-shot evaluation
+    against real skill behavior.
 #>
 [CmdletBinding()]
 param(
@@ -23,6 +30,7 @@ param(
     [string] $RegistrationDirectory,
     [string] $PrepareDirectory,
     [string] $ResultsDirectory,
+    [string] $ReportsDirectory,
     [ValidateRange(1, 15)]
     [int] $Runs = 1,
     [string] $ReportPath,
@@ -36,6 +44,9 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 $Root = (Resolve-Path -LiteralPath $Root).Path
+if ($ResultsDirectory -and $ReportsDirectory) {
+    throw 'Specify either ResultsDirectory or ReportsDirectory, not both.'
+}
 $manifestArguments = @{ Root = $Root }
 if ($FixtureDirectory) { $manifestArguments.FixtureDirectory = $FixtureDirectory }
 if ($RegistrationDirectory) { $manifestArguments.RegistrationDirectory = $RegistrationDirectory }
@@ -302,40 +313,73 @@ try {
         Write-Host "Prepared $($fixtures.Count) neutral plan request(s) in $PrepareDirectory." -ForegroundColor Green
     }
 
-    if (-not $ResultsDirectory) {
+    if (-not $ResultsDirectory -and -not $ReportsDirectory) {
         Write-Host "Plan fixture validation PASSED: $($fixtures.Count) fixtures expect $($selectedArticles.Count) distinct articles; $(@($manifest.registrations).Count) article registration(s)." -ForegroundColor Green
         exit 0
     }
 
-    if (-not (Test-Path -LiteralPath $ResultsDirectory -PathType Container)) {
-        throw "Results directory not found: $ResultsDirectory"
+    $scoredDirectory = if ($ReportsDirectory) { $ReportsDirectory } else { $ResultsDirectory }
+    if (-not (Test-Path -LiteralPath $scoredDirectory -PathType Container)) {
+        throw "Results directory not found: $scoredDirectory"
     }
     $majority = [int][math]::Ceiling($Runs / 2.0)
     $fixtureByModelId = @{}
     foreach ($fixture in $fixtures) { $fixtureByModelId[(Get-ModelCaseId -FixtureId ([string]$fixture.id))] = $fixture }
 
     $runsById = @{}
-    $resultFiles = @(Get-ChildItem -LiteralPath $ResultsDirectory -File | Where-Object { $_.Name -match '^result-plan-[0-9a-f]{8}(\.run\d+)?\.json$' })
-    if (-not $resultFiles.Count) { throw "No result-plan-*.json files found in: $ResultsDirectory" }
-    foreach ($file in $resultFiles) {
-        try {
-            $document = Get-Content -LiteralPath $file.FullName -Raw | ConvertFrom-Json
-        } catch {
-            $problems.Add("$($file.Name): invalid JSON: $($_.Exception.Message)") | Out-Null
-            continue
-        }
-        if (-not (Test-Property $document 'cases')) {
-            $problems.Add("$($file.Name): result must contain a 'cases' array.") | Out-Null
-            continue
-        }
-        foreach ($resultCase in @($document.cases)) {
-            $rawId = [string]$resultCase.id
-            if (-not $fixtureByModelId.ContainsKey($rawId)) {
-                $problems.Add("$($file.Name): unknown case id $rawId.") | Out-Null
+    if ($ReportsDirectory) {
+        $schemaPath = Join-Path $Root 'schemas/development-guidance-report.schema.json'
+        $reportFiles = @(Get-ChildItem -LiteralPath $ReportsDirectory -File | Where-Object { $_.Name -match '^report-[a-z0-9-]+(\.run\d+)?\.json$' })
+        if (-not $reportFiles.Count) { throw "No report-<fixture-id>[.run<k>].json files found in: $ReportsDirectory" }
+        foreach ($file in $reportFiles) {
+            $fixtureId = ([regex]::Match($file.Name, '^report-([a-z0-9-]+?)(?:\.run\d+)?\.json$')).Groups[1].Value
+            $fixtureMatch = @($fixtures | Where-Object id -ceq $fixtureId)
+            if (-not $fixtureMatch.Count) {
+                $problems.Add("$($file.Name): no fixture named '$fixtureId'.") | Out-Null
                 continue
             }
-            if (-not $runsById.ContainsKey($rawId)) { $runsById[$rawId] = [System.Collections.Generic.List[object]]::new() }
-            $runsById[$rawId].Add($resultCase) | Out-Null
+            $raw = Get-Content -LiteralPath $file.FullName -Raw
+            $schemaErrors = $null
+            $valid = $false
+            try { $valid = [bool]($raw | Test-Json -SchemaFile $schemaPath -ErrorAction SilentlyContinue -ErrorVariable schemaErrors) } catch { $valid = $false }
+            if (-not $valid) {
+                $detail = if ($schemaErrors) { ": $($schemaErrors[0].Exception.Message)" } else { '' }
+                $problems.Add("$($file.Name): not a valid development-guidance-report$detail") | Out-Null
+                continue
+            }
+            $report = $raw | ConvertFrom-Json
+            $converted = [pscustomobject]@{
+                id = (Get-ModelCaseId -FixtureId $fixtureId)
+                outcome = [string]$report.outcome
+                context = $report.context
+                selected = @($report.knowledge | ForEach-Object { [pscustomobject]@{ path = [string]$_.path; 'used-for' = [string]$_.'used-for' } })
+            }
+            if (-not $runsById.ContainsKey($converted.id)) { $runsById[$converted.id] = [System.Collections.Generic.List[object]]::new() }
+            $runsById[$converted.id].Add($converted) | Out-Null
+        }
+    } else {
+        $resultFiles = @(Get-ChildItem -LiteralPath $ResultsDirectory -File | Where-Object { $_.Name -match '^result-plan-[0-9a-f]{8}(\.run\d+)?\.json$' })
+        if (-not $resultFiles.Count) { throw "No result-plan-*.json files found in: $ResultsDirectory" }
+        foreach ($file in $resultFiles) {
+            try {
+                $document = Get-Content -LiteralPath $file.FullName -Raw | ConvertFrom-Json
+            } catch {
+                $problems.Add("$($file.Name): invalid JSON: $($_.Exception.Message)") | Out-Null
+                continue
+            }
+            if (-not (Test-Property $document 'cases')) {
+                $problems.Add("$($file.Name): result must contain a 'cases' array.") | Out-Null
+                continue
+            }
+            foreach ($resultCase in @($document.cases)) {
+                $rawId = [string]$resultCase.id
+                if (-not $fixtureByModelId.ContainsKey($rawId)) {
+                    $problems.Add("$($file.Name): unknown case id $rawId.") | Out-Null
+                    continue
+                }
+                if (-not $runsById.ContainsKey($rawId)) { $runsById[$rawId] = [System.Collections.Generic.List[object]]::new() }
+                $runsById[$rawId].Add($resultCase) | Out-Null
+            }
         }
     }
 

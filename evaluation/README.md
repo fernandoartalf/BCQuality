@@ -353,9 +353,21 @@ CI makes them failures with `-GateAnchors` and `-GateContext` once
 `PLAN_EVAL_ENFORCE` is `true`; run locally they stay warnings unless you pass
 those switches. `-ReportOnly` reports problems but exits 0.
 
-To score a full agentic run instead, validate each `development-guidance-report`
-against `schemas/development-guidance-report.schema.json` and copy its
-`knowledge[].path` values into the result shape above.
+To score a full agentic run instead (for example the `al-plan-guidance` plugin
+skill in Copilot CLI over each fixture's plan), save each
+`development-guidance-report` as `report-<fixture-id>.json` (or
+`report-<fixture-id>.run<k>.json` for several runs) and score the directory:
+
+```powershell
+pwsh ./tools/Test-PlanFixtures.ps1 -Root . -ReportsDirectory ./plan-reports -Runs 1
+```
+
+Each report is validated against
+`schemas/development-guidance-report.schema.json`, then scored with the same
+rules. A report whose `outcome` is `failed` or `partial` is scored by what it
+selected, so read its `outcome-reason` first. Use this before trusting the
+single-shot scores: the agentic skill opens articles in full, so its numbers are
+the better estimate of real behavior.
 
 ### CI
 
