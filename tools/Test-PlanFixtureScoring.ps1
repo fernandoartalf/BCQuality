@@ -172,7 +172,7 @@ try {
         $failures.Add('requests carry no expectations') | Out-Null
     }
     $requestText = Get-Content -LiteralPath (Join-Path $prepareA "request-$(Get-ModelId 'repo-y').json") -Raw
-    if ($requestText -match '27\.0\.0\.0' -and $requestText -match '## Worklist' -and $requestText -match '## Relevance') {
+    if ($requestText -match '27\.0\.0\.0' -and $requestText -match '## Worklist' -and $requestText -match '## Relevance' -and $requestText -match '## Action' -and $requestText -match 'name the matching identifier') {
         Write-Host '  ok   request carries app.json and the skill instructions' -ForegroundColor Green
     } else {
         Write-Host '  FAIL request lacks app.json or skill instructions' -ForegroundColor Red

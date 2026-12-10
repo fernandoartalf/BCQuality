@@ -299,7 +299,7 @@ merge. It takes a few minutes because each case rebuilds the index.
    ```
 
    Each `request-plan-<hash>.json` holds the retrieval instructions quoted
-   verbatim from the `Relevance` and `Worklist` sections of
+   verbatim from the `Relevance`, `Worklist` and `Action` sections of
    `al-development-plan.md`, a reference to `index-plan.json` (a compact
    projection of every indexed article: path, title, keywords, description) and
    one opaque case: the context, the optional `app.json` and the plan text. The

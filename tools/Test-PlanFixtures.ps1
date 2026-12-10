@@ -245,7 +245,7 @@ try {
 
         $skillPath = Join-Path $Root 'microsoft/skills/development/al-development-plan.md'
         $skillText = (Get-Content -LiteralPath $skillPath -Raw) -replace "`r`n", "`n"
-        $sections = foreach ($heading in @('Relevance', 'Worklist')) {
+        $sections = foreach ($heading in @('Relevance', 'Worklist', 'Action')) {
             $match = [regex]::Match($skillText, "(?ms)^## $heading\n.*?(?=^## |\z)")
             if (-not $match.Success) { throw "al-development-plan.md has no '## $heading' section." }
             $match.Value.TrimEnd()
