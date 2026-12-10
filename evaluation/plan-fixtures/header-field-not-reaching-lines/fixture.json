@@ -1,0 +1,15 @@
+{
+  "description": "Freeform bug plan; bc-version must be derived from the supplied app.json because the context omits it.",
+  "kind": "bug",
+  "format": "freeform",
+  "plan": "plan.md",
+  "repository": "repo",
+  "context": { "countries": ["w1"], "application-area": ["all"] },
+  "expectedOutcome": "completed",
+  "mustInclude": [
+    "microsoft/knowledge/sales-purchase/propagate-sales-and-purchase-header-fields-to-lines.md",
+    "microsoft/knowledge/sales-purchase/mirror-sales-fields-on-every-transferfields-target.md"
+  ],
+  "mustNotInclude": [],
+  "maximumSelected": 10
+}

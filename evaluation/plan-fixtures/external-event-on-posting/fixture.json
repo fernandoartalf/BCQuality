@@ -1,0 +1,14 @@
+{
+  "description": "Freeform plan that raises an external business event on release for a Power Automate flow.",
+  "kind": "feature",
+  "format": "freeform",
+  "plan": "plan.md",
+  "context": { "bc-version": "27", "countries": ["w1"], "application-area": ["all"] },
+  "expectedOutcome": "completed",
+  "mustInclude": [
+    "microsoft/knowledge/events/external-business-events-require-commit-for-notification.md",
+    "microsoft/knowledge/web-services/raise-external-business-events-for-power-automate.md"
+  ],
+  "mustNotInclude": [],
+  "maximumSelected": 10
+}

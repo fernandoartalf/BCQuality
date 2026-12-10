@@ -1,0 +1,21 @@
+{
+  "description": "Phases 1 and 2 concatenated, enriched as one document; partner of multi-phase-job-queue-p2.",
+  "kind": "feature",
+  "format": "structured",
+  "plan": "plan.md",
+  "context": { "bc-version": "27", "countries": ["w1"], "application-area": ["all"] },
+  "expectedOutcome": "completed",
+  "mustInclude": [
+    "microsoft/knowledge/data-modeling/owning-table-must-delete-dependents-in-ondelete.md",
+    "microsoft/knowledge/performance/job-queue-handlers-must-propagate-failures.md",
+    "microsoft/knowledge/performance/job-queue-external-effects-must-be-idempotent.md"
+  ],
+  "mustNotInclude": [],
+  "maximumSelected": 14,
+  "pair": { "role": "whole", "with": "multi-phase-job-queue-p2" },
+  "anchors": {
+    "microsoft/knowledge/data-modeling/owning-table-must-delete-dependents-in-ondelete.md": "1.3",
+    "microsoft/knowledge/performance/job-queue-handlers-must-propagate-failures.md": "2.3",
+    "microsoft/knowledge/performance/job-queue-external-effects-must-be-idempotent.md": "2.2"
+  }
+}

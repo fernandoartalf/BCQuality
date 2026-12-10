@@ -1,0 +1,16 @@
+{
+  "description": "Freeform upgrade plan with source and target versions, a version-check guard and a per-row Modify loop.",
+  "kind": "upgrade",
+  "format": "freeform",
+  "plan": "plan.md",
+  "repository": "repo",
+  "context": { "countries": ["w1"], "application-area": ["all"] },
+  "expectedOutcome": "completed",
+  "mustInclude": [
+    "microsoft/knowledge/upgrade/use-upgrade-tags-not-version-checks.md",
+    "microsoft/knowledge/upgrade/register-upgrade-tags-with-subscribers.md",
+    "microsoft/knowledge/upgrade/datatransfer-for-bulk-init.md"
+  ],
+  "mustNotInclude": [],
+  "maximumSelected": 12
+}

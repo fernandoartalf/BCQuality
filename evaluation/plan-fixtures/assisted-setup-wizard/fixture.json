@@ -1,0 +1,14 @@
+{
+  "description": "Freeform plan that registers Assisted Setup guides from an install codeunit, with two guides marked primary.",
+  "kind": "feature",
+  "format": "freeform",
+  "plan": "plan.md",
+  "context": { "bc-version": "27", "countries": ["w1"], "application-area": ["all"] },
+  "expectedOutcome": "completed",
+  "mustInclude": [
+    "microsoft/knowledge/ui/register-assisted-setup-on-every-registration-event.md",
+    "microsoft/knowledge/ui/one-primary-guided-experience-setup-per-app.md"
+  ],
+  "mustNotInclude": [],
+  "maximumSelected": 10
+}

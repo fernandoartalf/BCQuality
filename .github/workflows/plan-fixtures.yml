@@ -1,0 +1,107 @@
+name: Validate plan guidance evaluation
+
+# Plan guidance (the al-development-plan action skill) retrieves from the same
+# knowledge index as review, so any knowledge, index or skill change can alter
+# which articles a plan receives. The deterministic job needs no credentials and
+# runs for everyone. The model job scores retrieval against the plan fixtures on
+# every pull request and push to main; it needs the repository secret and
+# variables listed in evaluation/README.md and skips with a notice when they are
+# absent, for example on pull requests from forks.
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: plan-fixtures-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate-plan-fixtures:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Validate plan fixtures
+        shell: pwsh
+        run: ./tools/Test-PlanFixtures.ps1 -Root .
+
+      - name: Check harness regressions
+        shell: pwsh
+        run: ./tools/Test-PlanFixtureScoring.ps1 -Root .
+
+  model-eval-plan-fixtures:
+    needs: validate-plan-fixtures
+    runs-on: ubuntu-latest
+    env:
+      PLAN_EVAL_API_KEY: ${{ secrets.PLAN_EVAL_API_KEY }}
+      PLAN_EVAL_ENDPOINT: ${{ vars.PLAN_EVAL_ENDPOINT }}
+      PLAN_EVAL_MODEL: ${{ vars.PLAN_EVAL_MODEL }}
+      PLAN_EVAL_RUNS: ${{ vars.PLAN_EVAL_RUNS || '3' }}
+      PLAN_EVAL_TEMPERATURE: ${{ vars.PLAN_EVAL_TEMPERATURE || '0' }}
+      PLAN_EVAL_ENFORCE: ${{ vars.PLAN_EVAL_ENFORCE || 'false' }}
+    steps:
+      - name: Check model configuration
+        id: config
+        shell: pwsh
+        run: |
+          $missing = @('PLAN_EVAL_API_KEY', 'PLAN_EVAL_ENDPOINT', 'PLAN_EVAL_MODEL') |
+              Where-Object { [string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable($_)) }
+          if ($missing) {
+              $message = "Model scoring skipped: $($missing -join ', ') not available. Secrets are not exposed to pull requests from forks; the run after merge scores the change."
+              Write-Host "::notice::$message"
+              Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Value "### Plan guidance evaluation`n`n$message"
+              Add-Content -LiteralPath $env:GITHUB_OUTPUT -Value 'enabled=false'
+          } else {
+              Add-Content -LiteralPath $env:GITHUB_OUTPUT -Value 'enabled=true'
+          }
+
+      - name: Check out repository
+        if: steps.config.outputs.enabled == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Prepare plan requests
+        if: steps.config.outputs.enabled == 'true'
+        shell: pwsh
+        run: ./tools/Test-PlanFixtures.ps1 -Root . -PrepareDirectory "$env:RUNNER_TEMP/plan-eval"
+
+      - name: Run the model
+        id: invoke
+        if: steps.config.outputs.enabled == 'true'
+        continue-on-error: ${{ env.PLAN_EVAL_ENFORCE != 'true' }}
+        shell: pwsh
+        run: |
+          ./.github/scripts/Invoke-PlanFixtureModel.ps1 `
+            -RequestDirectory "$env:RUNNER_TEMP/plan-eval" `
+            -Endpoint $env:PLAN_EVAL_ENDPOINT -Model $env:PLAN_EVAL_MODEL `
+            -Runs ([int]$env:PLAN_EVAL_RUNS) -Temperature $env:PLAN_EVAL_TEMPERATURE
+
+      - name: Score plan retrieval
+        if: steps.config.outputs.enabled == 'true' && steps.invoke.outcome == 'success'
+        shell: pwsh
+        run: |
+          # Report-only until PLAN_EVAL_ENFORCE is 'true' (see evaluation/README.md).
+          $mode = if ($env:PLAN_EVAL_ENFORCE -eq 'true') { @() } else { @('-ReportOnly') }
+          ./tools/Test-PlanFixtures.ps1 -Root . -ResultsDirectory "$env:RUNNER_TEMP/plan-eval" `
+            -Runs ([int]$env:PLAN_EVAL_RUNS) @mode `
+            -ReportPath "$env:RUNNER_TEMP/plan-eval/plan-report.json" `
+            -SummaryPath "$env:RUNNER_TEMP/plan-eval/plan-summary.md"
+          $exit = $LASTEXITCODE
+          Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Value "Model: ``$env:PLAN_EVAL_MODEL`` · enforcing: $env:PLAN_EVAL_ENFORCE`n"
+          Get-Content -LiteralPath "$env:RUNNER_TEMP/plan-eval/plan-summary.md" -Raw | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+          exit $exit
+
+      - name: Upload plan evaluation artifacts
+        if: always() && steps.config.outputs.enabled == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: plan-guidance-evaluation
+          path: ${{ runner.temp }}/plan-eval
+          if-no-files-found: ignore
+          retention-days: 30

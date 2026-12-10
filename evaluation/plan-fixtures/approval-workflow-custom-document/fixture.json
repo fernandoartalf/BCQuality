@@ -1,0 +1,16 @@
+{
+  "description": "Structured ALCSC phase plan that adds a custom workflow event/response library and template for a custom document.",
+  "kind": "feature",
+  "format": "structured",
+  "plan": "plan.md",
+  "context": { "bc-version": "27", "countries": ["w1"], "application-area": ["all"] },
+  "expectedOutcome": "completed",
+  "mustInclude": [
+    "microsoft/knowledge/events/register-workflow-libraries-through-extension-points.md"
+  ],
+  "mustNotInclude": [],
+  "maximumSelected": 10,
+  "anchors": {
+    "microsoft/knowledge/events/register-workflow-libraries-through-extension-points.md": "1.2"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "description": "Out-of-scope plan with no AL change: the skill must return no-knowledge and not pad with filler guidance.",
+  "kind": "maintenance",
+  "format": "freeform",
+  "plan": "plan.md",
+  "context": { "bc-version": "27", "countries": ["w1"], "application-area": ["all"] },
+  "expectedOutcome": "no-knowledge",
+  "mustInclude": [],
+  "mustNotInclude": [],
+  "maximumSelected": 0
+}

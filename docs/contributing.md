@@ -192,6 +192,7 @@ $base = git merge-base origin/main $head
 pwsh .\tools\Test-ReviewFixtures.ps1 -Root . `
     -ChangedPathsFile "$env:TEMP\changed-paths.txt"
 pwsh .\tools\Test-ReviewFixtureContexts.ps1 -Root .
+pwsh .\tools\Test-PlanFixtures.ps1 -Root .
 ```
 
 The first command checks schema, sections, naming, sample references, and
@@ -199,7 +200,10 @@ skill registration. The second checks that every review leaf has a valid
 positive/clean sample pair. The third checks the cross-surface findings-report
 contract and its bounded range-normalization cases. None proves a model will
 find every defect. See [evaluation](../evaluation/README.md) for optional
-model-based scoring.
+model-based scoring. The plan-fixture check needs no model: it confirms the
+plan-guidance fixtures are well formed and their expected articles exist and
+are retrievable, so rename or delete a knowledge article only after updating
+any `evaluation/plan-fixtures` or `evaluation/plan-articles` entry that names it.
 
 Run changed-path checks after committing your contribution. Plain fixture
 validation alone does not establish that your changed pair is selected.

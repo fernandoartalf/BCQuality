@@ -1,0 +1,22 @@
+{
+  "description": "Structured ALCSC phase plan that schedules a recurring export through the Job Queue with an external call, a dialog and per-row commits.",
+  "kind": "feature",
+  "format": "structured",
+  "plan": "plan.md",
+  "context": { "bc-version": "27", "countries": ["w1"], "application-area": ["all"] },
+  "expectedOutcome": "completed",
+  "mustInclude": [
+    "microsoft/knowledge/performance/job-queue-handlers-must-not-require-ui.md",
+    "microsoft/knowledge/performance/job-queue-handlers-must-propagate-failures.md",
+    "microsoft/knowledge/performance/job-queue-external-effects-must-be-idempotent.md",
+    "microsoft/knowledge/performance/avoid-commit-inside-loops.md"
+  ],
+  "mustNotInclude": [],
+  "maximumSelected": 12,
+  "anchors": {
+    "microsoft/knowledge/performance/job-queue-handlers-must-not-require-ui.md": "2.3",
+    "microsoft/knowledge/performance/job-queue-handlers-must-propagate-failures.md": "2.4",
+    "microsoft/knowledge/performance/job-queue-external-effects-must-be-idempotent.md": "2.2",
+    "microsoft/knowledge/performance/avoid-commit-inside-loops.md": "2.5"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "id": "0c4b3b52-6d5a-47a0-8f0c-8d2f0f1e9a22",
+  "name": "Customer Insight",
+  "publisher": "Contoso",
+  "version": "2.0.0.0",
+  "brief": "Customer rating insights",
+  "application": "26.0.0.0",
+  "platform": "26.0.0.0",
+  "runtime": "15.0",
+  "idRanges": [{ "from": 50100, "to": 50199 }]
+}

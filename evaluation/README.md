@@ -210,3 +210,176 @@ the tested base from its first parent, not stale PR event metadata.
    For a single combined stress-test result, use `-ResultsPath` instead.
 
 The committed gate requires full expected recall, the exact convention-derived article ID, and no findings on clean controls.
+
+## Plan guidance evaluation
+
+The review harness above measures `al-code-review`. Plan guidance
+(`al-development-plan`, exposed by the preview `al-plan-guidance` skill) has its
+own corpus, because it retrieves from the same knowledge index but matches
+plan prose, not code tokens. A knowledge, index or skill change can alter which
+articles a plan receives, so the corpus measures **retrieval**: which articles
+a model selects for a plan, not whether the resulting constraints are correct.
+
+### Layout
+
+```
+evaluation/
+  plan-fixtures/<fixture-id>/
+    fixture.json      expectations and metadata
+    plan.md           the plan under test
+    repo/app.json     optional; the only repository fact supplied
+  plan-articles/<domain>/<article-slug>.json    optional article registration
+```
+
+`fixture.json` accepts `kind` (`feature`, `bug`, `refactor`, `upgrade`,
+`maintenance`), `format` (`structured` for ALCSC-style phase plans with `N.M`
+tasks and `AC-*` identifiers, otherwise `freeform`), `plan`, `repository`,
+`context` (`bc-version`, `countries`, `application-area`; omit a dimension when
+the fixture exercises extraction from `repo/app.json`), `expectedOutcome`
+(`completed` or `no-knowledge`), `mustInclude`, `mustNotInclude`,
+`maximumSelected`, an optional `minimumRecall` (default 1), `pair` and
+`anchors`. All fields except `id` are validated by
+`tools/Test-PlanFixtures.ps1`; this format is evaluation metadata, so it has no
+file under `schemas/`.
+
+- `mustInclude` lists articles a domain owner agrees materially constrain the
+  plan. `mustNotInclude` lists plausible but wrong selections; keep it short and
+  high confidence. Everything else the model selects is neither rewarded nor
+  punished, but `maximumSelected` caps noise.
+- A `no-knowledge` fixture (for example a plan that changes only a Power
+  Automate flow) must return `no-knowledge` with nothing selected. It protects
+  the rule against padding a plan with filler guidance.
+- `pair` links a `whole` fixture (several phases enriched as one document) with
+  a `phase` fixture (one phase enriched alone, the way the ALCSC pipeline calls
+  guidance). Every `mustInclude` article the phase run selects must also be
+  selected by the whole-plan run.
+- `anchors` maps an article to the task or acceptance-criterion identifier that
+  its `used-for` text should name (for example `"2.3"`). It applies to
+  structured fixtures.
+
+### Register an article's plan expectation
+
+To assert that a design-time article is retrieved for a plan, add **one file**
+`evaluation/plan-articles/<domain>/<article-slug>.json` instead of editing a
+fixture:
+
+```json
+{ "mustIncludeIn": ["job-queue-recurring-export"], "mustNotIncludeIn": [] }
+```
+
+The effective expectation of a fixture is its own lists plus every registration
+that names it. The article must exist in some layer under that domain and slug.
+Two independent knowledge PRs therefore add different files rather than editing
+the same array. Plan-prose vocabulary (`recurring`, `background-processing`,
+`approval`, `posted-document`) belongs in the article's `keywords` alongside its
+code tokens, within the 3-10 keyword rule.
+
+### Validate and test the harness
+
+```powershell
+pwsh ./tools/Test-PlanFixtures.ps1 -Root .
+pwsh ./tools/Test-PlanFixtureScoring.ps1 -Root .
+```
+
+The first command needs no model. It checks fixture structure, that every
+expected article exists and appears in a freshly built knowledge index (so it is
+retrievable), that no article is on both sides, that `no-knowledge` fixtures
+have no `mustInclude`, that `pair` links are mirrored, and that `repo/` holds
+only `app.json`. The second runs the harness against synthetic fixtures and
+results: invalid fixtures are rejected, scoring passes and fails where it should,
+prepared requests are deterministic and carry no expectations, and registrations
+merge. It takes a few minutes because each case rebuilds the index.
+
+### Run a model evaluation
+
+1. Prepare neutral requests:
+
+   ```powershell
+   pwsh ./tools/Test-PlanFixtures.ps1 -Root . -PrepareDirectory ./.plan-evaluation-run
+   ```
+
+   Each `request-plan-<hash>.json` holds the retrieval instructions quoted
+   verbatim from the `Relevance` and `Worklist` sections of
+   `al-development-plan.md`, a reference to `index-plan.json` (a compact
+   projection of every indexed article: path, title, keywords, description) and
+   one opaque case: the context, the optional `app.json` and the plan text. The
+   model cannot open articles in this single-shot form, so it judges each
+   candidate from its index row. Case ids are hashed, and expected answers are
+   never included.
+
+2. Produce one result per request and run. For an OpenAI-compatible endpoint:
+
+   ```powershell
+   $env:PLAN_EVAL_API_KEY = '<key>'
+   pwsh ./.github/scripts/Invoke-PlanFixtureModel.ps1 `
+       -RequestDirectory ./.plan-evaluation-run `
+       -Endpoint https://<host>/v1/chat/completions -Model <model> -Runs 3
+   ```
+
+   Or write `result-<case-id>.json` (one run) or `result-<case-id>.run<k>.json`
+   yourself, each shaped like this:
+
+   ```json
+   {
+     "cases": [{
+       "id": "plan-1a2b3c4d",
+       "outcome": "completed",
+       "context": { "bc-version": "27", "unknown": [] },
+       "selected": [
+         { "path": "microsoft/knowledge/performance/job-queue-handlers-must-propagate-failures.md",
+           "used-for": "Task 2.4 - failures of a single shipment" }
+       ]
+     }]
+   }
+   ```
+
+3. Score:
+
+   ```powershell
+   pwsh ./tools/Test-PlanFixtures.ps1 -Root . -ResultsDirectory ./.plan-evaluation-run -Runs 3 `
+       -ReportPath ./plan-report.json -SummaryPath ./plan-summary.md
+   ```
+
+An article counts as selected when at least `ceil(Runs / 2)` runs select it, so
+one unlucky run does not fail a change. The gate requires, per fixture, the
+expected outcome, recall of `mustInclude` at or above `minimumRecall`, no
+selected path that does not exist, and the pair agreement above. These are
+reported as warnings and never fail the run: selecting a `mustNotInclude`
+article, selecting more than `maximumSelected`, an article retrieved in some
+runs but not all (the per-article stability is in the report), and, until the
+skill is changed to name plan identifiers or read `app.json`, `used-for` text
+missing an `anchors` identifier and `bc-version` reported unknown when `repo/`
+supplies it. `-GateAnchors` and `-GateContext` turn those two into failures.
+`-ReportOnly` reports problems but exits 0.
+
+To score a full agentic run instead, validate each `development-guidance-report`
+against `schemas/development-guidance-report.schema.json` and copy its
+`knowledge[].path` values into the result shape above.
+
+### CI
+
+`.github/workflows/plan-fixtures.yml` has two jobs on every pull request and
+push to `main`:
+
+- `validate-plan-fixtures` runs both commands above. It needs no credentials.
+- `model-eval-plan-fixtures` prepares requests, calls the model `PLAN_EVAL_RUNS`
+  times per fixture, scores with the majority rule, writes the summary to the
+  job, and uploads the requests, results and report as an artifact.
+
+Configure it with repository settings:
+
+| Setting | Kind | Purpose |
+|---|---|---|
+| `PLAN_EVAL_API_KEY` | secret | Key for the endpoint |
+| `PLAN_EVAL_ENDPOINT` | variable | Chat-completions URL |
+| `PLAN_EVAL_MODEL` | variable | Pinned model id, recorded in the job summary |
+| `PLAN_EVAL_RUNS` | variable, default `3` | Runs per fixture |
+| `PLAN_EVAL_TEMPERATURE` | variable, default `0` | Empty omits it for models that reject it |
+| `PLAN_EVAL_ENFORCE` | variable, default `false` | `true` makes scoring failures fail the job |
+
+Pull requests from forks cannot read secrets, so the model job skips with a
+notice and the run after merge scores the change. Until `PLAN_EVAL_ENFORCE` is
+`true` the stage only reports, which lets the run-to-run variance be measured
+before it gates. Each request is about 55,000 input tokens (the index
+projection dominates and is identical across requests, so use an endpoint with
+prompt caching), and a run issues fixtures x `PLAN_EVAL_RUNS` requests.

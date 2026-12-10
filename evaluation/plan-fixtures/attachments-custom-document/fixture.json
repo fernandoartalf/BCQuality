@@ -1,0 +1,14 @@
+{
+  "description": "Freeform plan that enables document attachments on custom tables and cleans up dependents on delete.",
+  "kind": "feature",
+  "format": "freeform",
+  "plan": "plan.md",
+  "context": { "bc-version": "27", "countries": ["w1"], "application-area": ["all"] },
+  "expectedOutcome": "completed",
+  "mustInclude": [
+    "microsoft/knowledge/data-modeling/enable-document-attachments-on-custom-tables.md",
+    "microsoft/knowledge/data-modeling/owning-table-must-delete-dependents-in-ondelete.md"
+  ],
+  "mustNotInclude": [],
+  "maximumSelected": 10
+}

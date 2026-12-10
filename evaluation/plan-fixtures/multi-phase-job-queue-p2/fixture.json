@@ -1,0 +1,19 @@
+{
+  "description": "Phase 2 file of the whole/phase pair, enriched on its own (the way the ALCSC pipeline calls guidance per phase).",
+  "kind": "feature",
+  "format": "structured",
+  "plan": "plan.md",
+  "context": { "bc-version": "27", "countries": ["w1"], "application-area": ["all"] },
+  "expectedOutcome": "completed",
+  "mustInclude": [
+    "microsoft/knowledge/performance/job-queue-handlers-must-propagate-failures.md",
+    "microsoft/knowledge/performance/job-queue-external-effects-must-be-idempotent.md"
+  ],
+  "mustNotInclude": [],
+  "maximumSelected": 10,
+  "pair": { "role": "phase", "with": "multi-phase-job-queue-whole" },
+  "anchors": {
+    "microsoft/knowledge/performance/job-queue-handlers-must-propagate-failures.md": "2.3",
+    "microsoft/knowledge/performance/job-queue-external-effects-must-be-idempotent.md": "2.2"
+  }
+}

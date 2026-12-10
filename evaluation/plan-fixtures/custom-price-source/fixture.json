@@ -1,0 +1,18 @@
+{
+  "description": "Structured ALCSC phase plan that adds a new price source type for a custom document.",
+  "kind": "feature",
+  "format": "structured",
+  "plan": "plan.md",
+  "context": { "bc-version": "27", "countries": ["w1"], "application-area": ["all"] },
+  "expectedOutcome": "completed",
+  "mustInclude": [
+    "microsoft/knowledge/data-modeling/new-price-source-must-add-candidate-and-trigger-recalculation.md",
+    "microsoft/knowledge/data-modeling/extend-price-source-type-must-sync-document-subset-enum.md"
+  ],
+  "mustNotInclude": [],
+  "maximumSelected": 10,
+  "anchors": {
+    "microsoft/knowledge/data-modeling/new-price-source-must-add-candidate-and-trigger-recalculation.md": "1.2",
+    "microsoft/knowledge/data-modeling/extend-price-source-type-must-sync-document-subset-enum.md": "1.1"
+  }
+}
