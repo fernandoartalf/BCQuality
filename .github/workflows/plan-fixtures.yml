@@ -87,7 +87,7 @@ jobs:
         shell: pwsh
         run: |
           # Report-only until PLAN_EVAL_ENFORCE is 'true' (see evaluation/README.md).
-          $mode = if ($env:PLAN_EVAL_ENFORCE -eq 'true') { @('-GateContext') } else { @('-ReportOnly') }
+          $mode = if ($env:PLAN_EVAL_ENFORCE -eq 'true') { @('-GateContext', '-GateAnchors') } else { @('-ReportOnly') }
           ./tools/Test-PlanFixtures.ps1 -Root . -ResultsDirectory "$env:RUNNER_TEMP/plan-eval" `
             -Runs ([int]$env:PLAN_EVAL_RUNS) @mode `
             -ReportPath "$env:RUNNER_TEMP/plan-eval/plan-report.json" `

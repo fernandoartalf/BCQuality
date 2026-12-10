@@ -39,7 +39,7 @@ When `app.json` is readable, derive `bc-version` from its `application` (then `r
 
 ## Worklist
 
-1. Read the supplied plan for its request summary, development kind, assumptions, root cause or design intent, affected files and symbols, proposed changes, test strategy, and acceptance criteria. Preserve its intent; do not generate a replacement plan. If kind is not explicit, classify the stated intent: new or expanded behavior is `feature`, a defect correction is `bug`, behavior-preserving restructuring is `refactor`, migration is `upgrade`, and other bounded work is `maintenance`. Do not redesign the consumer's workflow.
+1. Read the supplied plan for its request summary, development kind, assumptions, root cause or design intent, affected files and symbols, proposed changes, test strategy, and acceptance criteria. Preserve its intent; do not generate a replacement plan. If kind is not explicit, classify the stated intent: new or expanded behavior is `feature`, a defect correction is `bug`, behavior-preserving restructuring is `refactor`, migration is `upgrade`, and other bounded work is `maintenance`. Do not redesign the consumer's workflow. When the plan carries task identifiers (`N.M` checkbox lines) or acceptance-criteria identifiers (`AC-…`), capture them so the report can name them.
 2. Build retrieval vocabulary from the plan and confirmed repository symbols. Give exact object types, properties, methods, analyzers, errors, and affected domains more weight than broad business nouns.
 3. Search the index in separate passes:
    - data ownership, keys, setup, numbering, validation, transactions, and upgrade;
@@ -60,10 +60,10 @@ This skill deliberately does not dispatch the review leaves. Review leaves inspe
 For each worklist article:
 
 1. Copy its exact path and optional commit SHA.
-2. State `used-for` as the concrete plan decision or affected surface.
+2. State `used-for` as the concrete plan decision or affected surface. When the plan carries task or acceptance-criteria identifiers, name the matching identifier in it, for example `Task 2.3 — propagate Freight Code to the posted shipment` or `AC-SPEC-012-004`.
 3. Translate its normative Best Practice and Anti Pattern into short implementation constraints without adding facts or weakening conditions. A fact from a non-normative section such as Description may explain or bound how a normative rule applies, but never forms a constraint on its own.
 4. Include only opened, existing sibling samples in `sample-paths`.
-5. Derive validation considerations only where the plan or selected knowledge requires observable evidence. Describe the evidence to obtain; do not claim it already exists or passed.
+5. Derive validation considerations only where the plan or selected knowledge requires observable evidence. Describe the evidence to obtain; do not claim it already exists or passed. When the consideration belongs to a plan task or acceptance criterion, name its identifier in `reason`.
 
 Do not change the target repository. Before emitting, verify every knowledge and sample path exists in the live BCQuality checkout and was opened during this run. If reference integrity cannot be established, return `failed` rather than fabricating guidance.
 

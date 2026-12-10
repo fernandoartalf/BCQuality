@@ -346,11 +346,12 @@ expected outcome, recall of `mustInclude` at or above `minimumRecall`, no
 selected path that does not exist, and the pair agreement above. These are
 reported as warnings and never fail the run: selecting a `mustNotInclude`
 article, selecting more than `maximumSelected`, an article retrieved in some
-runs but not all (the per-article stability is in the report), and, until the
-skill is changed to name plan identifiers or read `app.json`, `used-for` text
-missing an `anchors` identifier and `bc-version` reported unknown when `repo/`
-supplies it. `-GateAnchors` and `-GateContext` turn those two into failures.
-`-ReportOnly` reports problems but exits 0.
+runs but not all (the per-article stability is in the report), `used-for` text
+missing an `anchors` identifier, and `bc-version` reported unknown when `repo/`
+supplies `app.json`. The last two follow behavior the skill now specifies, so
+CI makes them failures with `-GateAnchors` and `-GateContext` once
+`PLAN_EVAL_ENFORCE` is `true`; run locally they stay warnings unless you pass
+those switches. `-ReportOnly` reports problems but exits 0.
 
 To score a full agentic run instead, validate each `development-guidance-report`
 against `schemas/development-guidance-report.schema.json` and copy its
