@@ -33,7 +33,15 @@ the change.
      for a request in the caller's working directory, use that directory.
    - Set `technologies: [al]`.
    - Pass `bc-version`, `countries`, and `application-area` only when supplied
-     or reliably determined from the plan or repository.
+     or reliably determined, resolving each in this order:
+     - `bc-version`: the plan's statement, then the readable repository's
+       `app.json` (`application`, then `runtime`). For an upgrade the plan names
+       the target version and `app.json` supplies the source.
+     - `countries`: the plan, then the workspace configuration. Do not assume
+       `w1`: leave the field out when nothing states it, so the action skill
+       records the dimension as unknown.
+     - `application-area`: the plan's affected objects only. Otherwise leave it
+       out; a guessed area suppresses applicable knowledge.
    - If `BCQUALITY_ENABLED_LAYERS` is set, split its comma-separated value and
      pass the trimmed, non-empty entries as `enabled-layers`; otherwise omit the
      field and let Entry apply its default.

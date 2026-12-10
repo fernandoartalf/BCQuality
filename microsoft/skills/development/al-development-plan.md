@@ -35,7 +35,7 @@ Apply READ's matching semantics using:
 - `countries` from the plan, `app.json`, or workspace configuration.
 - `application-area` from the plan and affected objects.
 
-When a dimension cannot be resolved, retain conditionally applicable candidates only when they can materially constrain the plan. Record the dimension in `context.unknown` and explain it in `unresolved`; do not silently treat it as a match.
+When `app.json` is readable, derive `bc-version` from its `application` (then `runtime`) before declaring the dimension unknown. When a dimension cannot be resolved, retain conditionally applicable candidates only when they can materially constrain the plan. Record the dimension in `context.unknown` and explain it in `unresolved`; do not silently treat it as a match.
 
 ## Worklist
 
