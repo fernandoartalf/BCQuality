@@ -55,7 +55,7 @@ When a dimension cannot be resolved, retain conditionally applicable candidates 
 6. Resolve contradictory normative guidance with READ's layer precedence and record losing candidates in `suppressed`.
 7. Check the resulting worklist across the whole plan. A bug fix may require testing, data, performance, and upgrade guidance at once; a feature plan may require security and lifecycle constraints that are not named in its title.
 
-Keep the worklist focused. Do not include generic engineering advice, an entire domain, or an article that would not change implementation or validation.
+Keep the worklist focused. Do not include generic engineering advice, an entire domain, or an article that would not change implementation or validation. Budget about three articles per plan task, or per numbered change when the plan has no task identifiers, and no more than 15 in total. Exceed that only when every additional article meets Worklist step 4 on its own, and then explain why in `outcome-reason`. When two articles would give the same constraint for the same task, keep the more specific one and drop the other; this is a focus choice, not a `suppressed` entry.
 
 This skill deliberately does not dispatch the review leaves. Review leaves inspect existing source and emit defects through domain-specific code signals; plan enrichment runs before that source exists and must collect constraints that cross several domains. Both paths consume the same indexed article metadata and full normative article bodies, so new knowledge is automatically eligible for plan retrieval. Review-leaf token maps remain code-detection precision rules, not a second registry that plan retrieval must duplicate.
 
@@ -69,6 +69,14 @@ For each worklist article:
 4. When a planned step does what the article's Anti Pattern describes, or the opposite of its Best Practice, make the entry's first constraint name that step and state the conflict, followed by what to do instead, for example `Task 2.5 commits after each shipment, which is the per-row commit this article's Anti Pattern describes; use bounded checkpoints instead`. Name the step by its task or acceptance-criteria identifier when the plan has one, otherwise by a short quote. State a conflict only when the plan text shows it; do not infer one from an omission.
 5. Include only opened, existing sibling samples in `sample-paths`.
 6. Derive validation considerations only where the plan or selected knowledge requires observable evidence. Describe the evidence to obtain; do not claim it already exists or passed. When the consideration belongs to a plan task or acceptance criterion, name its identifier in `reason`.
+
+Order `knowledge` by what the plan must do about each entry, so a reader acts on the first entries first:
+
+1. **Conflicts:** entries whose first constraint names a planned step that contradicts the article (Action step 4).
+2. **Decisions:** entries that constrain a choice the plan still makes or leaves open, such as which mechanism, structure, or wiring to use.
+3. **Validation:** entries that only add evidence to obtain or a check to run.
+
+Within each group, follow the order of the plan's tasks or changes; an entry that spans the whole plan comes after the task-specific entries of its group.
 
 Do not change the target repository. Before emitting, verify every knowledge and sample path exists in the live BCQuality checkout and was opened during this run. If reference integrity cannot be established, return `failed` rather than fabricating guidance.
 
