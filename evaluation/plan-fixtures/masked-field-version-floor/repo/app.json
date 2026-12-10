@@ -1,0 +1,11 @@
+{
+  "id": "4f1d2a77-3b0e-4c5f-9a61-2d8c7e5b1f30",
+  "name": "HR Payroll Link",
+  "publisher": "Contoso",
+  "version": "3.2.0.0",
+  "brief": "Payroll data on employees",
+  "application": "25.0.0.0",
+  "platform": "25.0.0.0",
+  "runtime": "14.0",
+  "idRanges": [{ "from": 50200, "to": 50299 }]
+}

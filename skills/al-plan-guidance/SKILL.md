@@ -34,9 +34,11 @@ the change.
    - Set `technologies: [al]`.
    - Pass `bc-version`, `countries`, and `application-area` only when supplied
      or reliably determined, resolving each in this order:
-     - `bc-version`: the plan's statement, then the readable repository's
-       `app.json` (`application`, then `runtime`). For an upgrade the plan names
-       the target version and `app.json` supplies the source.
+     - `bc-version`: pass it only when the plan states the single BC version
+       the change targets. Do not derive it from `app.json`: its `application`
+       value is the lowest version the app supports, not the version it runs
+       on, and `runtime` uses a different numbering. The action skill reads
+       `app.json` from the repository as the lower bound of a supported range.
      - `countries`: the plan, then the workspace configuration. Do not assume
        `w1`: leave the field out when nothing states it, so the action skill
        records the dimension as unknown.

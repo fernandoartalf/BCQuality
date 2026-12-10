@@ -1,0 +1,14 @@
+{
+  "description": "App supports BC 25 and later (app.json application), and the plan relies on MaskType, whose article applies from BC 27. The version floor must not exclude it. The plan also uses masking as the access control, which is the article's anti-pattern.",
+  "kind": "feature",
+  "format": "freeform",
+  "plan": "plan.md",
+  "repository": "repo",
+  "context": { "countries": ["w1"], "application-area": ["all"] },
+  "expectedOutcome": "completed",
+  "mustInclude": [
+    "microsoft/knowledge/security/masktype-conceals-in-the-ui-only.md"
+  ],
+  "mustNotInclude": [],
+  "maximumSelected": 8
+}

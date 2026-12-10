@@ -30,12 +30,16 @@ When supplied, inspect the target repository read-only for `app.json`, affected 
 
 Apply READ's matching semantics using:
 
-- `bc-version` from the plan, target application, or supplied context; for upgrades, distinguish source and target versions.
+- `bc-version` as the range of versions the change must run on, not a single version (see below).
 - `technologies` from the affected files, beginning with `[al]`.
 - `countries` from the plan, `app.json`, or workspace configuration.
 - `application-area` from the plan and affected objects.
 
-When `app.json` is readable, derive `bc-version` from its `application` (then `runtime`) before declaring the dimension unknown. When a dimension cannot be resolved, retain conditionally applicable candidates only when they can materially constrain the plan. Record the dimension in `context.unknown` and explain it in `unresolved`; do not silently treat it as a match.
+Resolve the `bc-version` range before matching. Its lower bound is the major version of `app.json` `application`: the lowest version the app supports, not the version it runs on. Never read `runtime` as a Business Central version; it uses a different numbering. Its upper bound is the target version stated by the plan or the supplied context; when none is stated, the range is open-ended. When `app.json` is unreadable, a stated target alone is both bounds. For an upgrade, the plan's target is the upper bound and the `app.json` before the upgrade supplies the source. Record the range in `context.bc-version` as `<floor>..<target>`, `<floor>..`, or a single version when both bounds are equal. The dimension is unknown only when neither the plan, the context, nor `app.json` states a version.
+
+An article's `bc-version` matches when READ's rule matches at one or more versions in the range. When it matches only part of the range, because its lower bound is above the floor, retain it if it constrains the plan and add a constraint stating that the article applies from that version while the app supports earlier ones, so the plan must either raise `app.json` `application` to that version or not depend on the article's behavior on earlier versions. For an upgrade, an article whose lower bound is above the source and at or below the target describes behavior the upgrade makes available; say so in `used-for`.
+
+When a dimension cannot be resolved, retain conditionally applicable candidates only when they can materially constrain the plan. Record the dimension in `context.unknown` and explain it in `unresolved`; do not silently treat it as a match.
 
 ## Worklist
 
@@ -46,7 +50,7 @@ When `app.json` is readable, derive `bc-version` from its `application` (then `r
    - behavior, events, interfaces, errors, permissions, privacy, and telemetry;
    - pages, reports, APIs, integrations, localization, and accessibility;
    - tests, analyzers, packaging, and deployment constraints.
-4. Add an article when its keywords or indexed topic match a concrete planned change, affected symbol, acceptance criterion, or validation obligation. Applicability alone is not enough.
+4. Add an article when its keywords or indexed topic match a concrete planned change, affected symbol, acceptance criterion, or validation obligation. A planned step that does what the article's Anti Pattern describes, or the opposite of its Best Practice, is such a match. Applicability alone is not enough.
 5. Open every selected article in full. Read any referenced `.good.*` and `.bad.*` sibling needed to make the constraint concrete. Never cite an index row that was not opened.
 6. Resolve contradictory normative guidance with READ's layer precedence and record losing candidates in `suppressed`.
 7. Check the resulting worklist across the whole plan. A bug fix may require testing, data, performance, and upgrade guidance at once; a feature plan may require security and lifecycle constraints that are not named in its title.
@@ -62,8 +66,9 @@ For each worklist article:
 1. Copy its exact path and optional commit SHA.
 2. State `used-for` as the concrete plan decision or affected surface. When the plan carries task or acceptance-criteria identifiers, name the matching identifier in it, for example `Task 2.3 — propagate Freight Code to the posted shipment` or `AC-SPEC-012-004`.
 3. Translate its normative Best Practice and Anti Pattern into short implementation constraints without adding facts or weakening conditions. A fact from a non-normative section such as Description may explain or bound how a normative rule applies, but never forms a constraint on its own.
-4. Include only opened, existing sibling samples in `sample-paths`.
-5. Derive validation considerations only where the plan or selected knowledge requires observable evidence. Describe the evidence to obtain; do not claim it already exists or passed. When the consideration belongs to a plan task or acceptance criterion, name its identifier in `reason`.
+4. When a planned step does what the article's Anti Pattern describes, or the opposite of its Best Practice, make the entry's first constraint name that step and state the conflict, followed by what to do instead, for example `Task 2.5 commits after each shipment, which is the per-row commit this article's Anti Pattern describes; use bounded checkpoints instead`. Name the step by its task or acceptance-criteria identifier when the plan has one, otherwise by a short quote. State a conflict only when the plan text shows it; do not infer one from an omission.
+5. Include only opened, existing sibling samples in `sample-paths`.
+6. Derive validation considerations only where the plan or selected knowledge requires observable evidence. Describe the evidence to obtain; do not claim it already exists or passed. When the consideration belongs to a plan task or acceptance criterion, name its identifier in `reason`.
 
 Do not change the target repository. Before emitting, verify every knowledge and sample path exists in the live BCQuality checkout and was opened during this run. If reference integrity cannot be established, return `failed` rather than fabricating guidance.
 
