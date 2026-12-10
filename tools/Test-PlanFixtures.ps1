@@ -264,7 +264,7 @@ try {
         $preamble = @(
             'You are applying the BCQuality al-development-plan skill in retrieval-only mode.',
             'You cannot open files. Judge each candidate from its row in the knowledge index: path, title, keywords and description.',
-            'Where the instructions below say to open an article or read the repository, rely on the index row and the supplied context instead.',
+            'Where the instructions below say to page a domain or fetch an article with a helper, open an article, or read the repository, rely on the index rows and the supplied context instead.',
             'Select an article only when it matches a concrete planned change, affected symbol, acceptance criterion or validation obligation in the plan.',
             'Respect each article''s applicability: a bc-version range that excludes the plan''s version does not apply.',
             'Select only paths that appear in the index. Return outcome "no-knowledge" with an empty selection when nothing applies.',

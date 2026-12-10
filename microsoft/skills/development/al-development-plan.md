@@ -22,7 +22,13 @@ The caller supplies its existing plan, not a request to generate one. Consumer-s
 
 ## Source
 
-Read the BCQuality knowledge index once, using the external path supplied by Entry when present. If no index is available, use READ's path-based discovery across enabled layers; inability to read the corpus is `failed`, not `no-knowledge`. Use entries from every enabled layer and domain. The index supplies candidate paths, applicability dimensions, keywords, titles, and descriptions; it never substitutes for opening selected articles in full.
+Retrieve knowledge with READ's **Bounded retrieval for review skills** workflow, as written, with this skill in the place of the review leaf. Entry prepares the knowledge index once; when it supplies an index path outside the BCQuality checkout, pass that path as `-IndexPath` to both helpers. Never rebuild the index here.
+
+1. List the domains to search: the `knowledge/<domain>` folders of every enabled layer. Worklist step 3 decides which of them to page.
+2. Page each chosen domain with `Search-Knowledge.ps1`, passing the enabled layers, `-Technologies @('al')`, and only the dimensions that are known: `-BCVersion` only when the Relevance range is a single version, `-Countries` and `-ApplicationAreas` only when stated. Do not pass `-ExcludeConditional`: version-bounded rows return as conditional with `unknownDimensions`, and Relevance applies the range to them. Consume every page until `complete` is `true`.
+3. Read selected article bodies only with `Get-KnowledgeArticles.ps1`, in chunks of at most eight exact paths, following `remainingPaths` until each chunk is `complete`. Request a `.good.*` or `.bad.*` sample only with `-Samples` and its exact sibling path.
+
+Catalog rows supply candidate paths, applicability, keywords, titles, and descriptions; they never substitute for an article body. An article counts as opened only when `Get-KnowledgeArticles.ps1` returned its complete body during this run. If PowerShell, a helper, or a valid prepared index is unavailable, use READ's path-discovery fallback with bounded native reads through EOF over the same domains; inability to read the corpus is `failed`, not `no-knowledge`.
 
 When supplied, inspect the target repository read-only for `app.json`, affected files and symbols named by the plan, relevant tests, permission sets, dependencies, target/runtime versions, countries, application areas, and repository conventions. Do not create scratch or generated files inside the target repository.
 
@@ -45,13 +51,17 @@ When a dimension cannot be resolved, retain conditionally applicable candidates 
 
 1. Read the supplied plan for its request summary, development kind, assumptions, root cause or design intent, affected files and symbols, proposed changes, test strategy, and acceptance criteria. Preserve its intent; do not generate a replacement plan. If kind is not explicit, classify the stated intent: new or expanded behavior is `feature`, a defect correction is `bug`, behavior-preserving restructuring is `refactor`, migration is `upgrade`, and other bounded work is `maintenance`. Do not redesign the consumer's workflow. When the plan carries task identifiers (`N.M` checkbox lines) or acceptance-criteria identifiers (`AC-…`), capture them so the report can name them.
 2. Build retrieval vocabulary from the plan and confirmed repository symbols. Give exact object types, properties, methods, analyzers, errors, and affected domains more weight than broad business nouns.
-3. Search the index in separate passes:
-   - data ownership, keys, setup, numbering, validation, transactions, and upgrade;
-   - behavior, events, interfaces, errors, permissions, privacy, and telemetry;
-   - pages, reports, APIs, integrations, localization, and accessibility;
-   - tests, analyzers, packaging, and deployment constraints.
+3. Search the catalog in passes. Each pass names the domains it pages:
+   - data ownership, keys, setup, numbering, validation, transactions, and upgrade: `data-modeling`, `upgrade`, `performance`;
+   - behavior, events, interfaces, errors, permissions, privacy, and telemetry: `events`, `interfaces`, `error-handling`, `security`, `privacy`, `telemetry`;
+   - pages, reports, APIs, integrations, data exchange, localization, and accessibility: `ui`, `reporting`, `web-services`, `query`, `xmlport`;
+   - tests, analyzers, packaging, and deployment constraints: `testing`, `appsource`, `breaking-changes`, `style`;
+   - the Business Central modules the plan touches: `sales-purchase`, `finance`, `finance-extensions`, `inventory`, `warehouse`, `scm`, `manufacturing`, `projects`, `service`, `pricing`, `subscription-billing`, `e-documents`, `shopify`;
+   - AI capabilities: `copilot` and `agents`.
+
+   Always page the first four passes. Page a module domain when the plan's objects, documents, posting routines, or setup belong to that module or extend it; when the plan does not settle whether it does, page it. Page `copilot` and `agents` when the plan builds or changes a Copilot or agent capability. Also page every domain from Source step 1 that no pass names, so a domain added after this skill was written is never skipped.
 4. Add an article when its keywords or indexed topic match a concrete planned change, affected symbol, acceptance criterion, or validation obligation. A planned step that does what the article's Anti Pattern describes, or the opposite of its Best Practice, is such a match. Applicability alone is not enough.
-5. Open every selected article in full. Read any referenced `.good.*` and `.bad.*` sibling needed to make the constraint concrete. Never cite an index row that was not opened.
+5. Open every selected article in full through Source step 3. Read any referenced `.good.*` and `.bad.*` sibling needed to make the constraint concrete. Never cite a catalog row whose article body was not returned complete.
 6. Resolve contradictory normative guidance with READ's layer precedence and record losing candidates in `suppressed`.
 7. Check the resulting worklist across the whole plan. A bug fix may require testing, data, performance, and upgrade guidance at once; a feature plan may require security and lifecycle constraints that are not named in its title.
 
@@ -78,7 +88,7 @@ Order `knowledge` by what the plan must do about each entry, so a reader acts on
 
 Within each group, follow the order of the plan's tasks or changes; an entry that spans the whole plan comes after the task-specific entries of its group.
 
-Do not change the target repository. Before emitting, verify every knowledge and sample path exists in the live BCQuality checkout and was opened during this run. If reference integrity cannot be established, return `failed` rather than fabricating guidance.
+Do not change the target repository. Before emitting, verify every knowledge and sample path exists in the live BCQuality checkout and that its complete body was returned during this run, by `Get-KnowledgeArticles.ps1` or by the fallback's reads through EOF. If reference integrity cannot be established, return `failed` rather than fabricating guidance.
 
 ## Output
 
