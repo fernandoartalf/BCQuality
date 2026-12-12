@@ -169,6 +169,13 @@ and ask:
 Give the plan and the report to your coding agent together. After
 implementation, review the finished change with `al-code-review`.
 
+**Which BCQuality produced the report.** Every report states the version in
+`bcquality-version` and at the start of `outcome-reason`, for example
+`BCQuality 1.11.0 (abc1234)`. The number is `version` in the BCQuality root
+`plugin.json`. The short commit follows it when the installation is a git
+checkout, which identifies an unpinned installation from `main`. When neither can be read the
+value is `unknown`. Record it with any result you compare or reproduce.
+
 > [!NOTE]
 > This capability is a preview, and its contract may change based on pilot
 > feedback. Integrations can also call it without the plugin; see the

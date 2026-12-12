@@ -28,6 +28,10 @@
       "enum": ["completed", "not-applicable", "no-knowledge", "partial", "failed"]
     },
     "outcome-reason": { "type": "string", "minLength": 1 },
+    "bcquality-version": {
+      "type": "string",
+      "pattern": "^([0-9]+\\.[0-9]+\\.[0-9]+( \\([0-9a-f]{7,40}\\))?|unknown)$"
+    },
     "summary": {
       "type": "object",
       "additionalProperties": false,

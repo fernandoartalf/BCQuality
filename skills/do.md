@@ -428,6 +428,7 @@ reference existence, applicability, and normative constraint fidelity.
   "skill": { "id": "string", "version": 1 },
   "outcome": "completed | not-applicable | no-knowledge | partial | failed",
   "outcome-reason": "string",
+  "bcquality-version": "1.11.0 | 1.11.0 (abc1234) | unknown",
   "summary": {
     "request": "string",
     "kind": "feature | bug | refactor | upgrade | maintenance",
@@ -477,7 +478,7 @@ The skill is read-only with respect to the target repository: no edits, generate
 - `partial` — evaluation is incomplete or conditional guidance remains materially unresolved. Name each gap in `outcome-reason` and `unresolved`; do not silently treat an unknown dimension as a match.
 - `failed` — retrieval, reference integrity, or another error prevents a reliable report. Set `outcome-reason`; consumers must not treat the result as reliable constraints or as `no-knowledge`.
 
-`outcome-reason` is required for `partial` and `failed`, optional otherwise. These outcomes describe enrichment only, not permission to implement or deliver. The consumer owns handling of partial, failed, and unresolved guidance, including escalation, clarification, and re-enrichment; BCQuality does not impose a universal implementation gate.
+`outcome-reason` is required for `partial` and `failed`, optional otherwise. `bcquality-version` is optional and records the BCQuality version in use: `<major>.<minor>.<patch>` from the `version` in the BCQuality root `plugin.json`, followed by ` (<short commit>)` when the checkout is a git repository, or `unknown` when neither can be read. Skills that emit it also start `outcome-reason` with the same value as `BCQuality <value>` for consumers that do not read the field. These outcomes describe enrichment only, not permission to implement or deliver. The consumer owns handling of partial, failed, and unresolved guidance, including escalation, clarification, and re-enrichment; BCQuality does not impose a universal implementation gate.
 
 ### Guidance field semantics
 

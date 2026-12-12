@@ -73,6 +73,8 @@ articles itself.
 
 ## Using the result
 
+After returning the report unchanged, you may add a short readable view of it for the developer: the `BCQuality <version>` stamp from `outcome-reason`, then three headings in report order, "Change these steps" (conflicts), "Decisions", and "Validation", listing each entry's `used-for` with its constraints. Derive it only from the report; add no guidance, and keep the report itself as the source of truth.
+
 Give the guidance report to the agent implementing the plan, together with the
 plan itself. After implementation, review the completed change with
 `al-code-review`; the guidance report is input to the work, not proof that the

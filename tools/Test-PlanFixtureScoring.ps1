@@ -257,11 +257,13 @@ try {
 
     # Full development-guidance-report files from an agentic run
     function New-Report {
-        param([string] $Outcome, [string[]] $Paths, [string] $UsedFor = 'a plan decision')
+        param([string] $Outcome, [string[]] $Paths, [string] $UsedFor = 'a plan decision', [string] $Reason = "BCQuality $pluginVersion (abc1234): test run")
         $knowledge = @($Paths | ForEach-Object { @{ path = $_; 'used-for' = $UsedFor; constraints = @('A constraint.'); 'sample-paths' = @() } })
         return @{
             skill = @{ id = 'al-development-plan'; version = 1 }
             outcome = $Outcome
+            'outcome-reason' = $Reason
+            'bcquality-version' = "$pluginVersion (abc1234)"
             summary = @{ request = 'r'; kind = 'feature'; candidates = 5; selected = @($Paths).Count }
             context = @{ 'bc-version' = '27'; technologies = @('al'); countries = @('w1'); 'application-area' = @('all'); unknown = @() }
             knowledge = $knowledge
@@ -279,9 +281,16 @@ try {
         Write-Json -Path (Join-Path $Directory 'report-repo-y.json') -Value (New-Report 'completed' @($articleA) 'Task 2.3 - handler')
     }
 
+    $pluginVersion = [string]((Get-Content -LiteralPath (Join-Path $Root 'plugin.json') -Raw | ConvertFrom-Json).version)
     $reports = Join-Path $scratch 'reports-good'
     New-PerfectReports -Directory $reports
     Assert-Case 'schema-valid reports pass' (Invoke-Tool @('-FixtureDirectory', $good, '-ReportsDirectory', $reports)) 0 'PASSED'
+
+    $reportUnstamped = Join-Path $scratch 'reports-unstamped'
+    New-PerfectReports -Directory $reportUnstamped
+    Write-Json -Path (Join-Path $reportUnstamped 'report-alpha.json') -Value (New-Report 'completed' @($articleA, $articleB) 'a plan decision' 'no version stamp')
+    Assert-Case 'a missing BCQuality version stamp warns' (Invoke-Tool @('-FixtureDirectory', $good, '-ReportsDirectory', $reportUnstamped)) 0 "is not stamped with 'BCQuality $pluginVersion'"
+    Assert-Case 'a missing BCQuality version stamp fails when context is gated' (Invoke-Tool @('-FixtureDirectory', $good, '-ReportsDirectory', $reportUnstamped, '-GateContext')) 1 'is not stamped with'
 
     $reportMissed = Join-Path $scratch 'reports-missed'
     New-PerfectReports -Directory $reportMissed

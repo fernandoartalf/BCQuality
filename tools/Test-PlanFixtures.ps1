@@ -351,6 +351,8 @@ try {
             $converted = [pscustomobject]@{
                 id = (Get-ModelCaseId -FixtureId $fixtureId)
                 outcome = [string]$report.outcome
+                'outcome-reason' = if (Test-Property $report 'outcome-reason') { [string]$report.'outcome-reason' } else { '' }
+                'bcquality-version' = if (Test-Property $report 'bcquality-version') { [string]$report.'bcquality-version' } else { '' }
                 context = $report.context
                 selected = @($report.knowledge | ForEach-Object { [pscustomobject]@{ path = [string]$_.path; 'used-for' = [string]$_.'used-for' } })
             }
@@ -456,6 +458,16 @@ try {
             $warnings.Add("${id}: unstable retrieval (not in every run): $($unstable -join ', ').") | Out-Null
         }
 
+        if ($ReportsDirectory) {
+            $pluginVersion = [string]((Get-Content -LiteralPath (Join-Path $Root 'plugin.json') -Raw | ConvertFrom-Json).version)
+            $stampPattern = '^BCQuality ' + [regex]::Escape($pluginVersion) + '( \([0-9a-f]{7,40}\))?(\s|\.|:|$)'
+            $unstamped = @($runList | Where-Object { [string]$_.'outcome-reason' -notmatch $stampPattern -or [string]$_.'bcquality-version' -notmatch '^[0-9]' -or ([string]$_.'bcquality-version').Split(' ')[0] -cne $pluginVersion })
+            $result.unstampedRuns = $unstamped.Count
+            if ($unstamped.Count -gt 0) {
+                $message = "${id}: report is not stamped with 'BCQuality $pluginVersion' (bcquality-version and outcome-reason) in $($unstamped.Count)/$Runs run(s)."
+                if ($GateContext) { $problems.Add($message) | Out-Null } else { $warnings.Add($message) | Out-Null }
+            }
+        }
         if (Test-Property $fixture 'repository') {
             $unknownVersion = @($runList | Where-Object {
                 (Test-Property $_ 'context') -and (Test-Property $_.context 'unknown') -and (@($_.context.unknown) -contains 'bc-version')
